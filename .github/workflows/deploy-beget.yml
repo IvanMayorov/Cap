@@ -34,6 +34,7 @@ jobs:
 
       - name: Deploy Cap with selected storage
         env:
+          CAP_URL: https://cap.isite.pro
           REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}.git
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -115,7 +116,7 @@ jobs:
           fi
 
           STORAGE_BACKEND=r2
-          if [ -f /opt/cap/.env ] && grep -q '^CAP_AWS_BUCKET=d5e16f195c6b-cap$' /opt/cap/.env; then
+          if [ ! -f /opt/cap/.env ] || grep -q '^CAP_AWS_BUCKET=d5e16f195c6b-cap$' /opt/cap/.env; then
             STORAGE_BACKEND=beget
           fi
 
@@ -199,7 +200,8 @@ jobs:
 
           cat /opt/cap/.env.generated > /opt/cap/.env
           cat >> /opt/cap/.env <<EOF
-          CAP_URL=https://cap.mayorov.team
+          CAP_URL=$CAP_URL
+          CAP_HOST=${CAP_URL#https://}
           S3_PUBLIC_ENDPOINT=$STORAGE_ENDPOINT
           S3_INTERNAL_ENDPOINT=$STORAGE_ENDPOINT
           CAP_AWS_ACCESS_KEY=$STORAGE_ACCESS_KEY
@@ -238,7 +240,7 @@ jobs:
           docker compose -f /opt/cap/docker-compose.r2.yml ps
 
           for attempt in $(seq 1 20); do
-            if curl -fsS --max-time 10 https://cap.mayorov.team/ >/dev/null; then
+            if curl -fsS --max-time 10 "$CAP_URL/" >/dev/null; then
               exit 0
             fi
             sleep 5

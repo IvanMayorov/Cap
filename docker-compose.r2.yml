@@ -48,16 +48,14 @@ services:
       traefik.docker.network: traefik-network
       traefik.http.middlewares.cap-https.redirectscheme.scheme: https
       traefik.http.routers.cap-http.entrypoints: web
-      traefik.http.routers.cap-http.rule: Host(`cap.mayorov.team`)
+      traefik.http.routers.cap-http.rule: Host(`${CAP_HOST:-cap.mayorov.team}`)
       traefik.http.routers.cap-http.middlewares: cap-https@docker
       traefik.http.routers.cap-http.service: cap-web
       traefik.http.routers.cap.entrypoints: websecure
-      traefik.http.routers.cap.rule: Host(`cap.mayorov.team`)
+      traefik.http.routers.cap.rule: Host(`${CAP_HOST:-cap.mayorov.team}`)
       traefik.http.routers.cap.service: cap-web
       traefik.http.routers.cap.tls: "true"
       traefik.http.routers.cap.tls.certresolver: mytlschallenge
-      traefik.http.routers.cap.tls.domains[0].main: mayorov.team
-      traefik.http.routers.cap.tls.domains[0].sans: cap.mayorov.team
       traefik.http.services.cap-web.loadbalancer.server.port: "3000"
 
   media-server:
