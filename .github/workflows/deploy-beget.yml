@@ -115,8 +115,10 @@ jobs:
             git -C /opt/cap checkout -B main origin/main
           fi
 
+          BEGET_S3_ENDPOINT=https://s3.ru1.storage.beget.cloud
+          BEGET_S3_BUCKET=d5e16f195c6b-cap
           STORAGE_BACKEND=r2
-          if [ ! -f /opt/cap/.env ] || grep -q '^CAP_AWS_BUCKET=d5e16f195c6b-cap$' /opt/cap/.env; then
+          if [ -f /opt/cap/.env ] && grep -Fxq "S3_INTERNAL_ENDPOINT=$BEGET_S3_ENDPOINT" /opt/cap/.env; then
             STORAGE_BACKEND=beget
           fi
 
@@ -129,9 +131,6 @@ jobs:
           if [ "$MIGRATE_TO_BEGET" = "true" ]; then
             test -n "$BEGET_S3_ACCESS_KEY_ID"
             test -n "$BEGET_S3_SECRET_ACCESS_KEY"
-            BEGET_S3_ENDPOINT=https://s3.ru1.storage.beget.cloud
-            BEGET_S3_BUCKET=d5e16f195c6b-cap
-
             RCLONE_CONFIG=/tmp/cap-rclone.conf
             umask 077
             cat > "$RCLONE_CONFIG" <<EOF
@@ -174,13 +173,19 @@ jobs:
             STORAGE_SECRET_KEY="$BEGET_S3_SECRET_ACCESS_KEY"
             STORAGE_BACKEND=beget
           elif [ "$STORAGE_BACKEND" = "beget" ]; then
-            test -n "$BEGET_S3_ACCESS_KEY_ID"
-            test -n "$BEGET_S3_SECRET_ACCESS_KEY"
-            STORAGE_ENDPOINT=https://s3.ru1.storage.beget.cloud
-            STORAGE_BUCKET=d5e16f195c6b-cap
+            STORAGE_ENDPOINT="$BEGET_S3_ENDPOINT"
+            STORAGE_BUCKET=$(sed -n 's/^CAP_AWS_BUCKET=//p' /opt/cap/.env)
             STORAGE_REGION=ru1
-            STORAGE_ACCESS_KEY="$BEGET_S3_ACCESS_KEY_ID"
-            STORAGE_SECRET_KEY="$BEGET_S3_SECRET_ACCESS_KEY"
+            if [ "$STORAGE_BUCKET" = "$BEGET_S3_BUCKET" ]; then
+              STORAGE_ACCESS_KEY="$BEGET_S3_ACCESS_KEY_ID"
+              STORAGE_SECRET_KEY="$BEGET_S3_SECRET_ACCESS_KEY"
+            else
+              STORAGE_ACCESS_KEY=$(sed -n 's/^CAP_AWS_ACCESS_KEY=//p' /opt/cap/.env)
+              STORAGE_SECRET_KEY=$(sed -n 's/^CAP_AWS_SECRET_KEY=//p' /opt/cap/.env)
+            fi
+            test -n "$STORAGE_BUCKET"
+            test -n "$STORAGE_ACCESS_KEY"
+            test -n "$STORAGE_SECRET_KEY"
           fi
 
           umask 077
